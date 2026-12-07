@@ -656,6 +656,16 @@ public class V2AiTests
     public void Models_NeverAuto() =>
         Assert.Equal(new[] { "a", "b" }, AiOptions.Split(" a, auto ,auto:fast, b ,"));
 
+    [Theory]
+    [InlineData("ss", (short)2)]
+    [InlineData("os", (short)5)]
+    public void JosoSystem_AddressesTheChildWithTi(string level, short grade)
+    {
+        var prompt = JosoPrompt.System(grade, level);
+        Assert.Contains("obraćaj s \"ti\"", prompt);
+        Assert.Contains("nikad s \"vi\"", prompt);
+    }
+
     private sealed class Factory(MockHttpMessageHandler handler) : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => handler.ToHttpClient();
