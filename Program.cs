@@ -206,6 +206,9 @@ builder.Services.AddSingleton<E_Dnevnik_API.V2.Ai.IExplainRepository, E_Dnevnik_
 builder.Services.AddScoped<E_Dnevnik_API.V2.Ai.IExplainService, E_Dnevnik_API.V2.Ai.ExplainService>();
 builder.Services.AddSingleton<E_Dnevnik_API.V2.Ai.IHomeworkRepository, E_Dnevnik_API.V2.Ai.HomeworkRepository>();
 builder.Services.AddScoped<E_Dnevnik_API.V2.Ai.IHomeworkService, E_Dnevnik_API.V2.Ai.HomeworkService>();
+// teme iz zbirke za bilješke uz niske ocjene i naslove ispita (pametno učenje), samo uz AI pristanak
+builder.Services.AddSingleton<E_Dnevnik_API.V2.Ai.ITopicMatchRepository, E_Dnevnik_API.V2.Ai.TopicMatchRepository>();
+builder.Services.AddHostedService<E_Dnevnik_API.V2.Ai.TopicMatchWorker>();
 
 // --- v2: push obavijesti (public.notifications -> FCM, projekt odlikas-v2) ---
 // bez Supabasea ili FIREBASE_V2_CREDENTIALS_FILE / FIREBASE_V2_SERVICE_ACCOUNT_JSON radnik se samo ugasi
