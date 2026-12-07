@@ -229,7 +229,8 @@ public class V2PushTests
     public void ClaimReadsSubjectAndGradeIdsFromThePayload()
     {
         Assert.Contains("(n.payload ->> 'subject_id')::smallint end, ", PushRepository.ClaimSql);
-        Assert.Contains("(n.payload ->> 'grade_id')::uuid end from public.notifications", PushRepository.ClaimSql);
+        Assert.Contains("(n.payload ->> 'grade_id')::uuid end, ", PushRepository.ClaimSql);
+        Assert.Contains("(n.payload ->> 'advice_id')::uuid end, ", PushRepository.ClaimSql);
     }
 
     [Fact]
@@ -458,6 +459,51 @@ public class V2PushTests
     [InlineData(22, "22 nove ocjene")]
     public void CroatianPlural(int n, string text) => Assert.Equal(text, PushPlanner.CountTitle(n));
 
+    // --- pametne preporuke ---
+
+    private static PendingPush Advice(string type, string? text = null, string? word = null) =>
+        new(Guid.NewGuid(), Family, null, Child, type, "Ema", "Matematika", null, null, null, null, 1, null,
+            AdviceId, text, word);
+
+    private static readonly Guid AdviceId = Guid.NewGuid();
+
+    [Theory]
+    [InlineData(PushPlanner.AdviceKid)]
+    [InlineData(PushPlanner.AdviceCheer)]
+    [InlineData(PushPlanner.AdviceReward)]
+    public void AdviceForTheChildGoesOnlyToTheKid(string type)
+    {
+        var plan = PushPlanner.Plan(new[] { Advice(type) }, new[] { MamaR, KidR }, details: false);
+        var push = Assert.Single(plan);
+        Assert.Equal(RecipientKind.Device, push.Kind);
+        Assert.Equal(AdviceId.ToString(), push.Data["advice_id"]);
+        NoPrivateText(push);
+    }
+
+    [Theory]
+    [InlineData(PushPlanner.AdviceParent, "Joso ima savjet za vas")]
+    [InlineData(PushPlanner.AdviceTurnaround, "Preokret! Bolja ocjena nakon savjeta")]
+    public void AdviceForTheParentHasNoNameSubjectOrGrade(string type, string title)
+    {
+        var plan = PushPlanner.Plan(new[] { Advice(type) }, new[] { MamaR, KidR }, details: true);
+        var push = Assert.Single(plan);
+        Assert.Equal(RecipientKind.Parent, push.Kind);
+        Assert.Equal(title, push.Title);
+        Assert.Equal(AdviceId.ToString(), push.Data["advice_id"]);
+        NoPrivateText(push);
+    }
+
+    [Fact]
+    public void CheerShowsWhoAndTheMessage()
+    {
+        var push = Assert.Single(PushPlanner.Plan(
+            new[] { Advice(PushPlanner.AdviceCheer, " Vjerujem u tebe,\n možeš ti to! ", "mama") }, new[] { KidR }, false));
+        Assert.Equal("Mama ti šalje poruku", push.Title);
+        Assert.Equal("„Vjerujem u tebe, možeš ti to!”", push.Body);
+        var nobody = Assert.Single(PushPlanner.Plan(new[] { Advice(PushPlanner.AdviceCheer) }, new[] { KidR }, false));
+        Assert.Equal("Roditelj ti šalje poruku", nobody.Title);
+    }
+
     // --- SQL shape (the same queries are checked by supabase/tests/17_push_sender.sql) ---
 
     [Fact]
@@ -465,7 +511,8 @@ public class V2PushTests
     {
         var sql = PushRepository.ClaimSql;
         Assert.Contains("n.pushed_at is null", sql);
-        Assert.Contains("n.created_at > now() - interval '24 hours'", sql);
+        Assert.Contains("coalesce(n.send_after, n.created_at) > now() - interval '24 hours'", sql);
+        Assert.Contains("(n.send_after is null or n.send_after <= now())", sql);
         Assert.Contains("n.type = any($1)", sql);
         Assert.Contains("limit $2", sql);
         Assert.EndsWith("for update of n skip locked", sql);

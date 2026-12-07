@@ -7,7 +7,9 @@ namespace E_Dnevnik_API.V2.Push
     // red obavijesti u Supabaseu, kao uloga ednevnik_service (grantovi: migracija 0900 push_sender)
     public class PushRepository : IPushRepository
     {
-        // neposlani redovi zadnja 24 h; zaključani dok se ne pošalju, drugi radnik ih preskače
+        // neposlani redovi zadnja 24 h; zaključani dok se ne pošalju, drugi radnik ih preskače.
+        // Red sa send_after (djetetov "Joso ima savjet": sutradan od 14 h) čeka do tada, a 24 h
+        // se broje od send_after
         public const string ClaimSql =
             "select n.id, n.family_id, n.parent_id, n.child_id, n.type, c.first_name, s.name_hr, "
             // D314: every cast is guarded, so one malformed row can't fail the whole claim
@@ -17,14 +19,18 @@ namespace E_Dnevnik_API.V2.Push
             + "then (n.payload ->> 'request_id')::uuid end, "
             + "case when n.payload ->> 'subject_id' ~ '^[0-9]{1,4}$' then (n.payload ->> 'subject_id')::smallint end, "
             + "case when n.payload ->> 'grade_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' "
-            + "then (n.payload ->> 'grade_id')::uuid end "
+            + "then (n.payload ->> 'grade_id')::uuid end, "
+            + "case when n.payload ->> 'advice_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' "
+            + "then (n.payload ->> 'advice_id')::uuid end, "
+            + "left(n.payload ->> 'text', 200), left(n.payload ->> 'parent_word', 40) "
             + "from public.notifications n "
             + "left join public.children c on c.id = n.child_id "
             + "left join public.grades g on g.id = case when n.payload ->> 'grade_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' "
             + "then (n.payload ->> 'grade_id')::uuid end "
             + "left join public.subjects s on s.id = case when n.payload ->> 'subject_id' ~ '^[0-9]{1,4}$' "
             + "then (n.payload ->> 'subject_id')::smallint end "
-            + "where n.pushed_at is null and n.created_at > now() - interval '24 hours' and n.type = any($1) "
+            + "where n.pushed_at is null and coalesce(n.send_after, n.created_at) > now() - interval '24 hours' "
+            + "and (n.send_after is null or n.send_after <= now()) and n.type = any($1) "
             + "order by n.created_at "
             + "limit $2 "
             + "for update of n skip locked";
@@ -85,7 +91,10 @@ namespace E_Dnevnik_API.V2.Push
                             r.IsDBNull(9) ? null : r.GetString(9),
                             r.IsDBNull(10) ? null : r.GetGuid(10),
                             r.IsDBNull(11) ? null : r.GetInt16(11),
-                            r.IsDBNull(12) ? null : r.GetGuid(12)
+                            r.IsDBNull(12) ? null : r.GetGuid(12),
+                            r.IsDBNull(13) ? null : r.GetGuid(13),
+                            r.IsDBNull(14) ? null : r.GetString(14),
+                            r.IsDBNull(15) ? null : r.GetString(15)
                         ));
                 }
 

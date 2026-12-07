@@ -71,13 +71,23 @@ namespace E_Dnevnik_API.V2.Push
         // dijete je slikalo zadatak (Slikaj i razumij), a roditelj je uključio photo_help_notify; samo roditeljima
         public const string PhotoTask = "photo_task";
 
+        // pametne preporuke (supabase 20261206000200_smart_advice), payload 'advice_id'. Djetetu:
+        // "Joso ima savjet" (sutradan od 14 h, send_after), roditeljeva poruka i nagrada. Roditeljima:
+        // savjet nakon niske ocjene i Preokret (bolja ocjena). Tekstovi iz Figme 1317:8673, :8738,
+        // :8803, :8862; bez imena djeteta, predmeta i ocjene
+        public const string AdviceKid = "advice_kid";
+        public const string AdviceCheer = "advice_cheer";
+        public const string AdviceReward = "advice_reward";
+        public const string AdviceParent = "advice_parent";
+        public const string AdviceTurnaround = "advice_turnaround";
+
         // tipovi za koje znamo napisati tekst; ostali redovi čekaju (ne dira ih se)
         public static readonly IReadOnlyCollection<string> KnownTypes = new[]
         {
             NewGrade, HelpRequest, Tamper, TimeAdded, TimeRequest, TimeDeclined, PhoneSilent,
             GoalProposal, GoalAnswer, FreeDayRequest, FreeDayGiven, FreeDayDeclined, Absence,
             FamilySharingGuide, HsUnlinked, HsParentLinked, HsInviteDeclined, HsConsentConfirmed,
-            HsConsentDeclined, PhotoTask,
+            HsConsentDeclined, PhotoTask, AdviceKid, AdviceCheer, AdviceReward, AdviceParent, AdviceTurnaround,
         };
 
         // tipovi koje dobiva samo dijete (roditelji ih ne dobivaju)
@@ -85,6 +95,7 @@ namespace E_Dnevnik_API.V2.Push
         {
             TimeAdded, TimeDeclined, GoalProposal, FreeDayGiven, FreeDayDeclined,
             HsParentLinked, HsInviteDeclined, HsConsentConfirmed, HsConsentDeclined,
+            AdviceKid, AdviceCheer, AdviceReward,
         };
 
         // tipovi koje dobiva i dijete na svom mobitelu (uz roditelje)
@@ -148,6 +159,8 @@ namespace E_Dnevnik_API.V2.Push
                     data["subject_id"] = subject.ToString();
                 if (list.Count == 1 && list[0].GradeId is Guid grade)
                     data["grade_id"] = grade.ToString();
+                if (list.Count == 1 && list[0].AdviceId is Guid advice)
+                    data["advice_id"] = advice.ToString();
                 result.Add(new OutgoingPush(token, who.Kind, title, body, data, list.Select(r => r.Id).ToList()));
             }
             return result;
@@ -254,6 +267,22 @@ namespace E_Dnevnik_API.V2.Push
                 return (string.IsNullOrEmpty(child) ? "Postavite Obiteljsko dijeljenje" : child + ": postavite Obiteljsko dijeljenje",
                     "Potrebno je da Odlikaš radi na djetetovom iPhoneu. Otvorite Odlikaš za upute.");
             }
+            if (rows[0].Type == AdviceKid)
+                return ("Joso ima savjet za tebe", "Smislio sam kako do bolje ocjene. Treba samo 25 minuta.");
+            if (rows[0].Type == AdviceCheer)
+            {
+                // "Mama ti šalje poruku" + poruka; više poruka odjednom: samo Odlikaš
+                var word = rows[0].ParentWord?.Trim();
+                var who = string.IsNullOrEmpty(word) ? "Roditelj" : char.ToUpper(word[0]) + word[1..];
+                var text = rows.Count == 1 ? Clean(rows[0].Text) : "";
+                return (who + " ti šalje poruku", text == "" ? OpenApp : "„" + text + "”");
+            }
+            if (rows[0].Type == AdviceReward)
+                return ("Roditelj ti je dodao nagradu", "Čeka te kad popraviš ocjenu. " + OpenApp);
+            if (rows[0].Type == AdviceParent)
+                return ("Joso ima savjet za vas", "Kako pomoći kod jednog predmeta. Dodirnite za detalje.");
+            if (rows[0].Type == AdviceTurnaround)
+                return ("Preokret! Bolja ocjena nakon savjeta", "Trud se isplatio. Dodirnite da vidite i pohvalite.");
             if (rows[0].Type == HsUnlinked)
             {
                 // D339: roditelj više ne vidi ništa, pa ni ime

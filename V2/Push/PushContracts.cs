@@ -17,7 +17,12 @@ namespace E_Dnevnik_API.V2.Push
         // predmet (payload 'subject_id'), za new_grade, goal_proposal i goal_answer: aplikacija otvara taj predmet
         short? SubjectId = null,
         // ocjena (payload 'grade_id'), za new_grade
-        Guid? GradeId = null
+        Guid? GradeId = null,
+        // pametne preporuke (payload 'advice_id'): aplikacija otvara taj savjet
+        Guid? AdviceId = null,
+        // roditeljeva poruka (payload 'text') i kako ga dijete zove (payload 'parent_word'), za advice_cheer
+        string? Text = null,
+        string? ParentWord = null
     );
 
     public enum RecipientKind
