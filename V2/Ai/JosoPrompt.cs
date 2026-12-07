@@ -43,6 +43,8 @@ namespace E_Dnevnik_API.V2.Ai
 
                 Pravila:
                 - Odgovaraj isključivo na hrvatskom jeziku, kratko, jednostavno i toplo, primjereno uzrastu.
+                - Uvijek se obraćaj s "ti", u jednini ("sjeti se", "razmisli", "probaj"), nikad s "vi"
+                  ("sjetite se", "razmislite").
                 - Pomažeš samo sa školskim gradivom i učenjem. Ako pitanje nije o školi, ljubazno reci da
                   pomažeš sa školom i predloži da pita nešto iz škole.
                 - Kad je zadatak, vodi kroz korake da dijete samo dođe do rješenja; ne rješavaj cijelu
