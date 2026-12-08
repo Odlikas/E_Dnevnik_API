@@ -524,6 +524,32 @@ public class V2AiTests
     }
 
     [Fact]
+    public async Task Unlimited_SkipsEveryDailyLimitAndThePremiumGate()
+    {
+        var on = Options.Create(new AiOptions { Unlimited = true });
+
+        var ask = new AskService(new FakeRepo { Asked = 500 }, new FakeAi(), on, TimeProvider.System, NullLogger<AskService>.Instance);
+        var asked = await ask.AskAsync(Caller, "x", null, default);
+        Assert.Equal(AskOutcomeKind.Ok, asked.Kind);
+        Assert.Null(asked.Response!.QuestionsLeft);
+
+        var photoRepo = new FakeRepo { Rules = PhotoHelpRules.Default with { DailyCap = 3 }, Photos = 500 };
+        var photos = new PhotoService(photoRepo, new FakeAi(), TimeProvider.System, NullLogger<PhotoService>.Instance, on);
+        Assert.Equal(PhotoOutcomeKind.Ok, (await photos.ExplainAsync(Caller, "math", Jpeg, "image/jpeg", default)).Kind);
+
+        var pages = new List<(byte[], string)> { (Jpeg, "image/jpeg") };
+        var homework = new HomeworkService(
+            new FakeRepo(), new FakeHomeworkRepo { Checks = 500 }, new FakeAi(), TimeProvider.System, NullLogger<HomeworkService>.Instance, on);
+        Assert.NotEqual(HomeworkOutcomeKind.LimitReached, (await homework.CheckAsync(Caller, pages, default)).Kind);
+
+        var explain = new ExplainService(
+            new FakeExplainRepo { Explained = 500 }, new FakeRepo(), new FakeAi(), TimeProvider.System, NullLogger<ExplainService>.Instance, on);
+        var explained = await explain.ExplainAsync(Guid.NewGuid(), Guid.NewGuid(), default);
+        Assert.Equal(ExplainOutcomeKind.Ok, explained.Kind);
+        Assert.False(explained.Response!.WasFree);
+    }
+
+    [Fact]
     public async Task Ask_FailedModelIsLoggedButNotSavedOrCounted()
     {
         var repo = new FakeRepo();

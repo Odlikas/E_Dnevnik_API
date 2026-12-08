@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.Extensions.Options;
 
 namespace E_Dnevnik_API.V2.Ai
 {
@@ -34,15 +35,18 @@ namespace E_Dnevnik_API.V2.Ai
         private readonly IAiChatClient _ai;
         private readonly TimeProvider _time;
         private readonly ILogger<ExplainService> _logger;
+        private readonly bool _unlimited;
 
         public ExplainService(
             IExplainRepository repo,
             IAiRepository calls,
             IAiChatClient ai,
             TimeProvider time,
-            ILogger<ExplainService> logger
+            ILogger<ExplainService> logger,
+            IOptions<AiOptions>? options = null
         )
         {
+            _unlimited = options?.Value.Unlimited ?? false;
             _repo = repo;
             _calls = calls;
             _ai = ai;
@@ -62,7 +66,11 @@ namespace E_Dnevnik_API.V2.Ai
                 return Done(existing.Id, existing.Title, existing.Steps, wasFree: false);
 
             var wasFree = false;
-            if (help.Premium)
+            if (_unlimited)
+            {
+                // test: bez limita i bez Odlikaš+ uvjeta
+            }
+            else if (help.Premium)
             {
                 var today = await _repo.CountExplanationsAsync(help.FamilyId, AskDay.StartOf(_time.GetUtcNow()), ct);
                 if (today >= PremiumDailyCap)

@@ -76,6 +76,11 @@ namespace E_Dnevnik_API.V2.Ai
 
         // Odlikaš+ nema limita u aplikaciji; ovo je samo kočnica protiv zloupotrebe
         public int PremiumQuestionsPerDay { get; set; } = 50;
+
+        // SAMO ZA TESTIRANJE (env Ai__Unlimited=true): nijedan dnevni limit ni Odlikaš+ uvjet za AI
+        // (pitanja, slike, zadaće, objašnjenja). Pristanak (ai_allowed) i roditeljeva pravila za slike ostaju.
+        // Ugasiti prije pravih korisnika.
+        public bool Unlimited { get; set; }
     }
 
     // dijete koje pita; Plan je families.plan ('free' | 'premium'); AiAllowed = children.ai_allowed is true

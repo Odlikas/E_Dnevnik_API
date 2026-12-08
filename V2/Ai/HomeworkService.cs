@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.Extensions.Options;
 
 namespace E_Dnevnik_API.V2.Ai
 {
@@ -32,15 +33,18 @@ namespace E_Dnevnik_API.V2.Ai
         private readonly IAiChatClient _client;
         private readonly TimeProvider _time;
         private readonly ILogger<HomeworkService> _logger;
+        private readonly bool _unlimited;
 
         public HomeworkService(
             IAiRepository ai,
             IHomeworkRepository repo,
             IAiChatClient client,
             TimeProvider time,
-            ILogger<HomeworkService> logger
+            ILogger<HomeworkService> logger,
+            IOptions<AiOptions>? options = null
         )
         {
+            _unlimited = options?.Value.Unlimited ?? false;
             _ai = ai;
             _repo = repo;
             _client = client;
@@ -62,7 +66,7 @@ namespace E_Dnevnik_API.V2.Ai
             if (!asker.AiAllowed)
                 return new HomeworkOutcome(HomeworkOutcomeKind.AiNotAllowed);
             var taken = await _repo.CountChecksAsync(asker.ChildId, AskDay.StartOf(_time.GetUtcNow()), ct);
-            if (taken >= HardDailyCap)
+            if (!_unlimited && taken >= HardDailyCap)
                 return new HomeworkOutcome(HomeworkOutcomeKind.LimitReached);
 
             var watch = Stopwatch.StartNew();

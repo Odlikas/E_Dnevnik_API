@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.Extensions.Options;
 
 namespace E_Dnevnik_API.V2.Ai
 {
@@ -33,8 +34,17 @@ namespace E_Dnevnik_API.V2.Ai
         private readonly TimeProvider _time;
         private readonly ILogger<PhotoService> _logger;
 
-        public PhotoService(IAiRepository repo, IAiChatClient ai, TimeProvider time, ILogger<PhotoService> logger)
+        private readonly bool _unlimited;
+
+        public PhotoService(
+            IAiRepository repo,
+            IAiChatClient ai,
+            TimeProvider time,
+            ILogger<PhotoService> logger,
+            IOptions<AiOptions>? options = null
+        )
         {
+            _unlimited = options?.Value.Unlimited ?? false;
             _repo = repo;
             _ai = ai;
             _time = time;
@@ -62,7 +72,7 @@ namespace E_Dnevnik_API.V2.Ai
             if (!PhotoSubjects.Allowed(subject, rules.Subjects))
                 return new PhotoOutcome(PhotoOutcomeKind.SubjectNotAllowed);
             var taken = await _repo.CountPhotosAsync(asker.ChildId, AskDay.StartOf(_time.GetUtcNow()), ct);
-            if (taken >= Math.Min(rules.DailyCap, HardDailyCap))
+            if (!_unlimited && taken >= Math.Min(rules.DailyCap, HardDailyCap))
                 return new PhotoOutcome(PhotoOutcomeKind.LimitReached);
 
             var watch = Stopwatch.StartNew();
