@@ -60,7 +60,7 @@ namespace E_Dnevnik_API.V2.Ai
             var since = AskDay.StartOf(_time.GetUtcNow());
             var limit = asker.Premium ? _options.PremiumQuestionsPerDay : _options.FreeQuestionsPerDay;
             var asked = await _repo.CountQuestionsAsync(asker.ChildId, since, ct);
-            if (asked >= limit)
+            if (!_options.Unlimited && asked >= limit)
                 return new AskOutcome(AskOutcomeKind.LimitReached);
 
             var history = await _repo.RecentAsync(asker.ChildId, since, HistoryTurns, ct);
@@ -101,7 +101,7 @@ namespace E_Dnevnik_API.V2.Ai
                 new AskResponse
                 {
                     Messages = { reply.Message },
-                    QuestionsLeft = asker.Premium ? null : limit - asked - 1,
+                    QuestionsLeft = asker.Premium || _options.Unlimited ? null : limit - asked - 1,
                 }
             );
         }
