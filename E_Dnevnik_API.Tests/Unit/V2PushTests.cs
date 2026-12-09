@@ -296,6 +296,21 @@ public class V2PushTests
     }
 
     [Fact]
+    public void GoalSetAndWantedGoOnlyToParentsWithTheChildId()
+    {
+        var set = PushPlanner.Plan(new[] { Row(PushPlanner.GoalSet, subject: 7) }, All, details: false);
+        Assert.Equal(new[] { "mama-fid", "tata-fid" }, set.Select(p => p.Token));
+        Assert.All(set, p => Assert.Equal("Dijete si je postavilo cilj", p.Title));
+        Assert.All(set, p => Assert.Equal(Child.ToString(), p.Data["child_id"]));
+        Assert.All(set, NoPrivateText);
+        var wanted = PushPlanner.Plan(new[] { Row(PushPlanner.GoalWanted, subject: 7) }, All, details: false);
+        Assert.All(wanted, p => Assert.Equal("Dijete želi novi cilj", p.Title));
+        Assert.All(wanted, p => Assert.Equal("Cilj vrijedi kad ga potvrdite. Otvorite Odlikaš.", p.Body));
+        Assert.Equal("Ema: želi novi cilj", PushPlanner.Plan(new[] { Row(PushPlanner.GoalWanted) }, All, details: true)[0].Title);
+        Assert.Equal("Ema: novi cilj", PushPlanner.Plan(new[] { Row(PushPlanner.GoalSet) }, All, details: true)[0].Title);
+    }
+
+    [Fact]
     public void MergedRowsOfTwoChildrenHaveNoChildId()
     {
         var rows = new[] { Row(PushPlanner.GoalAnswer), Row(PushPlanner.GoalAnswer, child: Guid.NewGuid()) };
