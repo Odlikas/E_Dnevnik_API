@@ -86,6 +86,12 @@ namespace E_Dnevnik_API.V2.Push
         public const string AdviceReward = "advice_reward";
         public const string AdviceParent = "advice_parent";
         public const string AdviceTurnaround = "advice_turnaround";
+        // roditelj je prihvatio promjenu dogovora koju je dijete tražilo (agreements countered -> signed,
+        // supabase 20261209000600); samo djetetu
+        public const string AgreementAccepted = "agreement_accepted";
+        // sutra test ili usmeno (calendar_events, pg_cron notify-tests-tomorrow od 17 h, ista migracija);
+        // samo djetetu, bez predmeta u tekstu (ide preko Googlea)
+        public const string TestTomorrow = "test_tomorrow";
 
         // tipovi za koje znamo napisati tekst; ostali redovi čekaju (ne dira ih se)
         public static readonly IReadOnlyCollection<string> KnownTypes = new[]
@@ -94,6 +100,7 @@ namespace E_Dnevnik_API.V2.Push
             GoalProposal, GoalAnswer, GoalSet, GoalWanted, FreeDayRequest, FreeDayGiven, FreeDayDeclined, Absence,
             FamilySharingGuide, HsUnlinked, HsParentLinked, HsInviteDeclined, HsConsentConfirmed,
             HsConsentDeclined, PhotoTask, AdviceKid, AdviceCheer, AdviceReward, AdviceParent, AdviceTurnaround,
+            AgreementAccepted, TestTomorrow,
         };
 
         // tipovi koje dobiva samo dijete (roditelji ih ne dobivaju)
@@ -101,7 +108,7 @@ namespace E_Dnevnik_API.V2.Push
         {
             TimeAdded, TimeDeclined, GoalProposal, FreeDayGiven, FreeDayDeclined,
             HsParentLinked, HsInviteDeclined, HsConsentConfirmed, HsConsentDeclined,
-            AdviceKid, AdviceCheer, AdviceReward,
+            AdviceKid, AdviceCheer, AdviceReward, AgreementAccepted, TestTomorrow,
         };
 
         // tipovi koje dobiva i dijete na svom mobitelu (uz roditelje)
@@ -294,6 +301,11 @@ namespace E_Dnevnik_API.V2.Push
             }
             if (rows[0].Type == AdviceReward)
                 return ("Roditelj ti je dodao nagradu", "Čeka te kad popraviš ocjenu. " + OpenApp);
+            if (rows[0].Type == AgreementAccepted)
+                return ("Dogovor je promijenjen", "Roditelj je prihvatio tvoju promjenu. " + OpenApp);
+            if (rows[0].Type == TestTomorrow)
+                return (rows.Count > 1 ? $"Sutra imaš {rows.Count} provjere" : "Sutra imaš provjeru",
+                    "Ponovi uz kratki kviz. Otvori Odlikaš.");
             if (rows[0].Type == AdviceParent)
                 return ("Joso ima savjet za vas", "Kako pomoći kod jednog predmeta. Dodirnite za detalje.");
             if (rows[0].Type == AdviceTurnaround)
