@@ -141,6 +141,21 @@ public class V2PushTests
         Assert.Equal("time_added", plan[0].Data["type"]);
     }
 
+    [Fact]
+    public void AgreementAcceptedAndTestTomorrowGoOnlyToTheKidPhone()
+    {
+        var accepted = PushPlanner.Plan(new[] { Row(PushPlanner.AgreementAccepted) }, All, details: true);
+        Assert.Equal(new[] { "kid-fid" }, accepted.Select(p => p.Token));
+        Assert.Equal("Dogovor je promijenjen", accepted[0].Title);
+        var test = PushPlanner.Plan(new[] { Row(PushPlanner.TestTomorrow, subject: 7) }, All, details: true);
+        Assert.Equal(new[] { "kid-fid" }, test.Select(p => p.Token));
+        Assert.Equal("Sutra imaš provjeru", test[0].Title);
+        Assert.Equal("7", test[0].Data["subject_id"]);
+        Assert.All(test, NoPrivateText);
+        var two = PushPlanner.Plan(new[] { Row(PushPlanner.TestTomorrow), Row(PushPlanner.TestTomorrow) }, All, details: false);
+        Assert.Equal("Sutra imaš 2 provjere", Assert.Single(two).Title);
+    }
+
     private static readonly Guid Request = Guid.Parse("eeeeeeee-0000-0000-0000-000000000001");
 
     private static PendingPush Ask(string type, short? value = 30, Guid? request = null) =>
