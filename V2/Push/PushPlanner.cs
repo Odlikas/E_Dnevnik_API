@@ -38,6 +38,12 @@ namespace E_Dnevnik_API.V2.Push
         // Aplikacija otvara Ocjene tog djeteta, pa treba 'child_id'
         public const string GoalAnswer = "goal_answer";
 
+        // dijete si je samo postavilo cilj (subject_goals, trigger subject_goals_goal_set_notify,
+        // supabase 20261209000300): goal_set kad cilj odmah vrijedi, goal_wanted kad čeka roditeljevu
+        // potvrdu ("Sam prihvati djetetove ciljeve" isključeno). Samo roditeljima; aplikacija otvara Ocjene
+        public const string GoalSet = "goal_set";
+        public const string GoalWanted = "goal_wanted";
+
         // dijete moli slobodan dan (free_day_requests insert, trigger free_day_requests_notify, D338);
         // payload 'request_id'; samo roditeljima
         public const string FreeDayRequest = "free_day_request";
@@ -85,7 +91,7 @@ namespace E_Dnevnik_API.V2.Push
         public static readonly IReadOnlyCollection<string> KnownTypes = new[]
         {
             NewGrade, HelpRequest, Tamper, TimeAdded, TimeRequest, TimeDeclined, PhoneSilent,
-            GoalProposal, GoalAnswer, FreeDayRequest, FreeDayGiven, FreeDayDeclined, Absence,
+            GoalProposal, GoalAnswer, GoalSet, GoalWanted, FreeDayRequest, FreeDayGiven, FreeDayDeclined, Absence,
             FamilySharingGuide, HsUnlinked, HsParentLinked, HsInviteDeclined, HsConsentConfirmed,
             HsConsentDeclined, PhotoTask, AdviceKid, AdviceCheer, AdviceReward, AdviceParent, AdviceTurnaround,
         };
@@ -247,6 +253,15 @@ namespace E_Dnevnik_API.V2.Push
                 var child = details ? rows[0].ChildFirstName?.Trim() : null;
                 return (string.IsNullOrEmpty(child) ? "Odgovor na prijedlog cilja" : child + ": odgovor na prijedlog cilja",
                     "Dijete je odgovorilo na vaš prijedlog. Otvorite Odlikaš.");
+            }
+            if (rows[0].Type == GoalSet || rows[0].Type == GoalWanted)
+            {
+                // bez predmeta i ocjene; ime samo s detaljima
+                var child = details ? rows[0].ChildFirstName?.Trim() : null;
+                var waiting = rows[0].Type == GoalWanted;
+                var title = waiting ? "želi novi cilj" : "novi cilj";
+                return (string.IsNullOrEmpty(child) ? (waiting ? "Dijete želi novi cilj" : "Dijete si je postavilo cilj") : child + ": " + title,
+                    waiting ? "Cilj vrijedi kad ga potvrdite. Otvorite Odlikaš." : "Cilj već vrijedi. Otvorite Odlikaš ako ga želite promijeniti.");
             }
             if (rows[0].Type == FreeDayRequest)
             {
