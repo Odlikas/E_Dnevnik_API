@@ -147,6 +147,10 @@ public class V2PushTests
         var accepted = PushPlanner.Plan(new[] { Row(PushPlanner.AgreementAccepted) }, All, details: true);
         Assert.Equal(new[] { "kid-fid" }, accepted.Select(p => p.Token));
         Assert.Equal("Dogovor je promijenjen", accepted[0].Title);
+        var proposed = PushPlanner.Plan(new[] { Row(PushPlanner.AgreementProposed) }, All, details: true);
+        Assert.Equal(new[] { "kid-fid" }, proposed.Select(p => p.Token));
+        Assert.Equal("Novi prijedlog dogovora", proposed[0].Title);
+        Assert.All(proposed, NoPrivateText);
         var test = PushPlanner.Plan(new[] { Row(PushPlanner.TestTomorrow, subject: 7) }, All, details: true);
         Assert.Equal(new[] { "kid-fid" }, test.Select(p => p.Token));
         Assert.Equal("Sutra imaš provjeru", test[0].Title);
